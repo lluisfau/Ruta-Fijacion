@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="es"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+function postOpenLink(rawUrl){
+  if(typeof rawUrl!=='string'||!rawUrl)return false;
+  try{
+    var u=new URL(rawUrl,document.baseURI);
+    if(u.protocol!=='http:'&&u.protocol!=='https:')return false;
+    window.parent.postMessage({'type':'robinCanvasOpenLink','url':u.href},'*');
+    return true;
+  }catch(e){return false;}
+}
+var nativeOpen=window.open;
+window.open=function(url){
+  if(url!==undefined&&url!==null&&postOpenLink(String(url)))return null;
+  return nativeOpen.apply(window,arguments);
+};
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null){
+    if(postOpenLink(a.href))event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruta Fijación · Vallas &amp; CHRONOS</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet para mapa interactivo -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Tesseract.js para lectura OCR local de capturas -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    #map {
+      width: 100%;
+      height: 360px;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      #map {
+        height: 430px;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.inset-0{inset:0px}.bottom-4{bottom:1rem}.right-4{right:1rem}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-4{margin-top:1rem;margin-bottom:1rem}.mb-1{margin-bottom:0.25rem}.mt-1{margin-top:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-full{height:100%}.max-h-\[75vh\]{max-height:75vh}.max-h-\[88vh\]{max-height:88vh}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.min-h-0{min-height:0px}.min-h-\[55vh\]{min-height:55vh}.w-0{width:0px}.w-10{width:2.5rem}.w-4{width:1rem}.w-\[calc\(100vw-2rem\)\]{width:calc(100vw - 2rem)}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-7xl{max-width:80rem}.max-w-full{max-width:100%}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-rose-800\/60{border-color:rgb(159 18 57 / 0.6)}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-emerald-700{--tw-border-opacity:1;border-color:rgb(4 120 87 / var(--tw-border-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-amber-200\/80{background-color:rgb(253 230 138 / 0.8)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-50\/70{background-color:rgb(255 251 235 / 0.7)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-rose-950\/80{background-color:rgb(76 5 25 / 0.8)}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/70{background-color:rgb(15 23 42 / 0.7)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-slate-950\/90{background-color:rgb(2 6 23 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-emerald-900{--tw-bg-opacity:1;background-color:rgb(6 78 59 / var(--tw-bg-opacity, 1))}.object-contain{object-fit:contain}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pt-1{padding-top:0.25rem}.pt-4{padding-top:1rem}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-50{--tw-text-opacity:1;color:rgb(236 253 245 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.selection\:bg-blue-600 *::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white *::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\:bg-blue-600::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-600:hover{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-700:hover{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-900:hover{--tw-bg-opacity:1;background-color:rgb(136 19 55 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-600:hover{--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.hover\:text-amber-800:hover{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.hover\:text-blue-800:hover{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.focus\:ring-indigo-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241 / var(--tw-ring-opacity, 1))}.active\:bg-amber-700:active{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:inline{display:inline}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:gap-4{gap:1rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}</style></head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Contenedor de notificaciones toast -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Visor modal de foto de ficha / valla -->
+  <div id="photoLightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-xs p-3 sm:p-6 flex flex-col items-center justify-center" onclick="closePhotoLightbox()">
+    <div class="w-full max-w-4xl bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]" onclick="event.stopPropagation()">
+      <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="lightboxTitle" class="text-sm font-bold text-white truncate">Foto de la ficha</p>
+          <p id="lightboxSubtitle" class="text-xs text-slate-300 truncate"></p>
+        </div>
+        <button type="button" onclick="closePhotoLightbox()" class="px-3 py-1.5 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition">
+          Cerrar ✕
+        </button>
+      </div>
+      <div class="p-3 sm:p-5 overflow-auto flex items-center justify-center bg-slate-950 flex-1">
+        <img id="lightboxImg" src="" alt="Vista ampliada de la valla" class="max-w-full max-h-[75vh] object-contain rounded-xl border border-slate-800">
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para leer capturas individuales de ficha -->
+  <div id="chronosModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-400 text-slate-950 mb-1">
+            Fichas individuales
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold leading-tight">Leer Capturas de Ficha Individual (GPS + Foto)</h2>
+        </div>
+        <button type="button" onclick="closeChronosModal()" class="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition" aria-label="Cerrar modal">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          Sube una o varias capturas de ficha individual. Se extraerán <strong>Nº de Valla</strong>, <strong>Población</strong>, <strong>Coordenadas GPS</strong> y la <strong>Foto de la valla</strong>, y podrás elegir entre <strong>Papel (30 min)</strong> o <strong>Lona (50 min)</strong> y ajustar los minutos a mano.
+        </p>
+
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3">
+          <label class="block text-sm font-semibold text-slate-800">
+            Selecciona una o varias capturas de ficha individual:
+          </label>
+
+          <input id="chronosFileInput" type="file" accept="image/*" multiple="" class="hidden">
+          <button type="button" onclick="document.getElementById('chronosFileInput').click()" class="w-full py-3 px-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm sm:text-base">
+            <span>📷</span>
+            <span>Elegir captura(s) de Ficha Individual</span>
+          </button>
+
+          <div id="ocrProgressBox" class="hidden space-y-1.5 pt-1">
+            <div class="flex justify-between text-xs font-semibold text-amber-900">
+              <span id="ocrStatusText">Preparando OCR...</span>
+              <span id="ocrPercentText">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-amber-200/80 rounded-full overflow-hidden">
+              <div id="ocrProgressBar" class="h-full bg-amber-600 transition-all duration-200 w-0"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 space-y-2.5">
+          <label for="pasteFallbackTextarea" class="block text-xs sm:text-sm font-semibold text-slate-700">
+            O pega aquí texto o coordenadas sueltas:
+          </label>
+          <textarea id="pasteFallbackTextarea" rows="3" placeholder="Ej. Valla 1285 · Juià · 42.033994, 2.899625" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+          <button type="button" onclick="addStopsFromPastedText()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition">
+            Añadir valla desde texto pegado
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encabezado principal -->
+  <header class="bg-slate-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shadow-inner shrink-0">
+          RF
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">
+            Ruta Fijación · Vallas &amp; CHRONOS
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Base fija: C/ Atenas, 10 (Terrassa) · Papel (30 min) / Lona (50 min) · Orden editable · GPS
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openChronosModal()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <span>📷</span>
+          <span>Leer Capturas CHRONOS</span>
+        </button>
+        <button type="button" onclick="saveCurrentRouteToHistory()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs sm:text-sm rounded-xl border border-slate-700 transition">
+          Guardar ruta
+        </button>
+        <button type="button" onclick="openSavedRoutesInfo()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs sm:text-sm rounded-xl border border-slate-700 transition">
+          Recuperar guardada
+        </button>
+        <button type="button" onclick="clearAllStops()" class="px-3.5 py-2 bg-rose-950/80 hover:bg-rose-900 text-rose-200 font-semibold text-xs sm:text-sm rounded-xl border border-rose-800/60 transition">
+          Limpiar
+        </button>
+        <button type="button" onclick="downloadStandaloneHtml()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-sm transition">
+          Guardar archivo HTML
+        </button>
+        <button type="button" onclick="copyHtmlSourceForGitHub()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <span>📋</span>
+          <span>Copiar código HTML</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modal para copiar o ver el código HTML completo para GitHub -->
+  <div id="codeExportModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center" onclick="closeCodeExportModal()">
+    <div class="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh]" onclick="event.stopPropagation()">
+      <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-bold text-white">Código HTML completo para GitHub (index.html / rutafijacion.html)</p>
+          <p class="text-xs text-slate-300">Pulsa «Copiar todo» o mantén pulsado dentro del cuadro para copiarlo.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="selectAndCopyCodeTextarea()" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition">
+            Copiar todo
+          </button>
+          <button type="button" onclick="closeCodeExportModal()" class="px-3 py-1.5 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition">
+            Cerrar ✕
+          </button>
+        </div>
+      </div>
+      <div class="p-3 sm:p-4 flex-1 flex flex-col min-h-0 bg-slate-950">
+        <textarea id="githubHtmlCodeTextarea" readonly="" class="w-full flex-1 min-h-[55vh] rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs p-3 border border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Panel de métricas y resumen -->
+    <section aria-label="Resumen de ruta" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Vallas</p>
+        <p id="statStops" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Distancia total</p>
+        <p id="statDistance" class="text-xl sm:text-2xl font-extrabold text-blue-600 mt-1">0.0 km</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Conducción</p>
+        <p id="statDriveTime" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0 min</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Fijación total</p>
+        <p id="statWorkTime" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1">0 min</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Tiempo total</p>
+        <p id="statTotalTime" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0 min</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-xs border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Fin estimado</p>
+        <p id="statEndTime" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">--:--</p>
+      </div>
+    </section>
+
+    <!-- Grid principal -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Columna izquierda -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. Configuración de salida y tráfico (formato 24h) -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Salida (24h) y tráfico</h2>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+              Base: C/ Atenas, 10 · Terrassa
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="startHourSelect" class="block text-xs font-semibold text-slate-600 mb-1">
+                Hora de salida desde C/ Atenas, 10 (24 h)
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="startHourSelect" aria-label="Hora de salida (00 a 23)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="00">00 h</option><option value="01">01 h</option><option value="02">02 h</option><option value="03">03 h</option><option value="04">04 h</option><option value="05">05 h</option><option value="06">06 h</option><option value="07">07 h</option><option value="08">08 h</option><option value="09">09 h</option><option value="10">10 h</option><option value="11">11 h</option><option value="12">12 h</option><option value="13">13 h</option><option value="14">14 h</option><option value="15">15 h</option><option value="16">16 h</option><option value="17">17 h</option><option value="18">18 h</option><option value="19">19 h</option><option value="20">20 h</option><option value="21">21 h</option><option value="22">22 h</option><option value="23">23 h</option></select>
+                <select id="startMinuteSelect" aria-label="Minutos de salida" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="00">00 min</option><option value="05">05 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="25">25 min</option><option value="30">30 min</option><option value="35">35 min</option><option value="40">40 min</option><option value="45">45 min</option><option value="50">50 min</option><option value="55">55 min</option></select>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">
+                Formato 24h · Al guardar/recuperar avanza contigo en tiempo real.
+              </p>
+            </div>
+
+            <div>
+              <label for="trafficSelect" class="block text-xs font-semibold text-slate-600 mb-1">
+                Escenario tráfico
+              </label>
+              <select id="trafficSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="0">Fluido (+0%)</option>
+                <option value="10" selected="">Normal (+10%)</option>
+                <option value="25">Denso (+25%)</option>
+                <option value="40">Muy cargado (+40%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input id="roundTripCheckbox" type="checkbox" checked="" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+              <span class="text-xs sm:text-sm font-semibold text-slate-700">Incluir regreso al final a C/ Atenas, 10 (Terrassa)</span>
+            </label>
+            <span class="text-[11px] font-bold text-emerald-700 hidden sm:inline">41.5633, 2.0089</span>
+          </div>
+        </section>
+
+        <!-- 2. Añadir ubicación / Valla -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Añadir valla o parada</h2>
+            <button type="button" onclick="openChronosModal()" class="text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg border border-amber-200 transition">
+              + Desde captura ficha
+            </button>
+          </div>
+
+          <form id="addStopForm" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="vallaNumberInput" class="block text-xs font-semibold text-slate-600 mb-1">Nº de Valla</label>
+                <input id="vallaNumberInput" type="text" placeholder="Ej. 1285" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <div>
+                <label for="cityInput" class="block text-xs font-semibold text-slate-600 mb-1">Población</label>
+                <input id="cityInput" type="text" placeholder="Ej. Salt, Llambilles..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <div>
+                <label for="creatividadInput" class="block text-xs font-semibold text-slate-600 mb-1">Creatividad a poner</label>
+                <input id="creatividadInput" type="text" placeholder="Campaña / gráfica" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-2">
+                <label for="coordsInput" class="block text-xs font-semibold text-slate-600 mb-1">Coordenadas GPS (Lat, Lng)</label>
+                <input id="coordsInput" type="text" placeholder="Ej. 41.962692, 2.794328" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <div>
+                <label for="supportTypeSelect" class="block text-xs font-semibold text-slate-600 mb-1">Material</label>
+                <select id="supportTypeSelect" onchange="const w=document.getElementById('workMinutesInput');if(w)w.value=this.value==='Lona'?'50':'30';" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="Papel" selected="">Papel (30 min)</option>
+                  <option value="Lona">Lona (50 min)</option>
+                </select>
+              </div>
+              <div>
+                <label for="workMinutesInput" class="block text-xs font-semibold text-slate-600 mb-1">Fijación (min)</label>
+                <input id="workMinutesInput" type="number" min="0" max="600" value="30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="button" onclick="useCurrentDeviceLocation()" class="text-xs font-semibold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl transition">
+                📍 Usar mi ubicación GPS actual
+              </button>
+              <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition">
+                Añadir a la ruta
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 3. Orden de ruta y tiempos -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Orden de ruta, fijación y horarios</h2>
+              <p class="text-xs text-slate-500">
+                Salida y vuelta en C/ Atenas, 10 (Terrassa) · Pulsa el nº de orden (#1, #2...) para reordenar, o cambia entre Papel (30 min) y Lona (50 min).
+              </p>
+            </div>
+            <span id="routeStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
+              Listo
+            </span>
+          </div>
+
+          <div id="stopsListContainer" class="space-y-3"></div>
+        </section>
+      </div>
+
+      <!-- Columna derecha -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Mapa interactivo -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Mapa de ruta</h2>
+            <span class="text-xs text-slate-500">Base verde · Vallas azules</span>
+          </div>
+          <div id="map" class="rounded-xl overflow-hidden border border-slate-200 leaflet-container leaflet-touch leaflet-retina leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" tabindex="0" style="position: relative;"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 19; transform: translate3d(0px, 0px, 0px) scale(1);"><img alt="" src="https://b.tile.openstreetmap.org/10/517/381.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-36px, -23px, 0px); opacity: 1;"><img alt="" src="https://c.tile.openstreetmap.org/10/518/381.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(220px, -23px, 0px); opacity: 1;"><img alt="" src="https://c.tile.openstreetmap.org/10/517/382.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-36px, 233px, 0px); opacity: 1;"><img alt="" src="https://a.tile.openstreetmap.org/10/518/382.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(220px, 233px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(132535px, 97738.8px, 0px) scale(512);"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a class="leaflet-control-zoom-in" href="#" title="Zoom in" role="button" aria-label="Zoom in" aria-disabled="false"><span aria-hidden="true">+</span></a><a class="leaflet-control-zoom-out" href="#" title="Zoom out" role="button" aria-label="Zoom out" aria-disabled="false"><span aria-hidden="true">−</span></a></div></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"></div><div class="leaflet-bottom leaflet-right"><div class="leaflet-control-attribution leaflet-control"><a href="https://leafletjs.com" title="A JavaScript library for interactive maps"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" class="leaflet-attribution-flag"><path fill="#4C7BE1" d="M0 0h12v4H0z"></path><path fill="#FFD500" d="M0 4h12v3H0z"></path><path fill="#E0BC00" d="M0 7h12v1H0z"></path></svg> Leaflet</a> <span aria-hidden="true">|</span> © OpenStreetMap</div></div></div></div>
+        </section>
+
+        <!-- Detección GPS automática y Google Maps -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Navegar con Google Maps</h2>
+            <span id="activeLegBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">
+              Sin tramos
+            </span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">Detección GPS automática</span>
+              <span id="gpsStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">
+                GPS apagado
+              </span>
+            </div>
+            <p id="gpsLiveTelemetry" class="text-xs text-slate-600 font-mono">
+              Distancia a destino actual: --
+            </p>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input id="autoOpenMapsCheckbox" type="checkbox" checked="" class="w-4 h-4 rounded text-blue-600">
+              <span>Abrir siguiente tramo en Maps al salir de la valla</span>
+            </label>
+            <button id="btnToggleGpsWatcher" type="button" onclick="toggleGpsWatcher()" class="w-full py-2 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition">
+              Activar detección GPS automática
+            </button>
+          </div>
+
+          <div id="gmapsExportContainer" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Rutas guardadas -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Rutas guardadas</h2>
+            <span id="savedRoutesCount" class="text-xs font-semibold text-slate-500">0</span>
+          </div>
+          <div id="savedRoutesList" class="space-y-2"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Base fija de salida y regreso solicitada por el usuario
+    const BASE_ORIGIN_TERRASSA = {
+      id: 'base-atenas-10-terrassa',
+      vallaNumber: 'BASE',
+      city: 'Terrassa',
+      name: 'C/ Atenas, 10, Terrassa',
+      newCreatividad: '',
+      lat: 41.5633,
+      lng: 2.0089,
+      missingCoords: false,
+      workMinutes: 0,
+      supportType: 'Base',
+      photoUrl: '',
+      thumbUrl: '',
+      manualNumber: true,
+      isBase: true
+    };
+
+    const STORAGE_KEYS = {
+      ACTIVE_SESSION: 'ruta_fijacion_active_session_v1',
+      SAVED_ROUTES: 'ruta_fijacion_saved_routes_v1'
+    };
+
+    const state = {
+      stops: [],
+      legs: [],
+      routeGeometry: null,
+      trafficPercent: 10,
+      roundTrip: true,
+      startTime: '08:00',
+      savedAtUnix: null,
+      currentLegIndex: 0,
+      savedRoutes: [],
+      gps: {
+        active: false,
+        watchId: null,
+        arrivedAtCurrentTarget: false,
+        lastDistanceM: null,
+        lastCoords: null,
+        arrivalRadiusM: 100,
+        departureRadiusM: 30,
+        autoOpenMaps: true
+      }
+    };
+
+    let map = null;
+    let markersLayer = null;
+    let routeLineLayer = null;
+    let ocrWorker = null;
+    let numericOcrWorker = null;
+
+    // Utilidades de formato y saneamiento
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openPhotoLightbox(url, title = 'Foto de la ficha', subtitle = '') {
+      if (!url) return;
+      const modal = document.getElementById('photoLightboxModal');
+      const img = document.getElementById('lightboxImg');
+      const t = document.getElementById('lightboxTitle');
+      const sub = document.getElementById('lightboxSubtitle');
+      if (!modal || !img) return;
+      img.src = url;
+      if (t) t.textContent = title;
+      if (sub) sub.textContent = subtitle;
+      modal.classList.remove('hidden');
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById('photoLightboxModal');
+      const img = document.getElementById('lightboxImg');
+      if (modal) modal.classList.add('hidden');
+      if (img) img.src = '';
+    }
+
+    function openChronosModal() {
+      const m = document.getElementById('chronosModal');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function closeChronosModal() {
+      const m = document.getElementById('chronosModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    // Selector de hora en formato estricto 24h (00:00 a 23:55)
+    function init24hTimeSelectors() {
+      const hourSel = document.getElementById('startHourSelect');
+      const minSel = document.getElementById('startMinuteSelect');
+      if (!hourSel || !minSel) return;
+
+      hourSel.innerHTML = '';
+      for (let h = 0; h < 24; h++) {
+        const hh = String(h).padStart(2, '0');
+        const opt = document.createElement('option');
+        opt.value = hh;
+        opt.textContent = `${hh} h`;
+        hourSel.appendChild(opt);
+      }
+
+      minSel.innerHTML = '';
+      for (let m = 0; m < 60; m += 5) {
+        const mm = String(m).padStart(2, '0');
+        const opt = document.createElement('option');
+        opt.value = mm;
+        opt.textContent = `${mm} min`;
+        minSel.appendChild(opt);
+      }
+
+      const syncFromSelects = () => {
+        state.startTime = `${hourSel.value}:${minSel.value}`;
+        renderAll();
+      };
+
+      hourSel.addEventListener('change', syncFromSelects);
+      minSel.addEventListener('change', syncFromSelects);
+    }
+
+    function setStartTimeUI(timeStr) {
+      const clean = normalizeTime24h(timeStr);
+      state.startTime = clean;
+      const [hh, mm] = clean.split(':');
+      const hourSel = document.getElementById('startHourSelect');
+      const minSel = document.getElementById('startMinuteSelect');
+      if (hourSel && hourSel.querySelector(`option[value="${hh}"]`)) hourSel.value = hh;
+      if (minSel) {
+        const nearestM = String(Math.min(55, Math.round(Number(mm) / 5) * 5)).padStart(2, '0');
+        if (minSel.querySelector(`option[value="${nearestM}"]`)) minSel.value = nearestM;
+      }
+    }
+
+    function normalizeTime24h(str) {
+      const match = String(str || '08:00').match(/(\d{1,2})\s*[:h.]\s*(\d{2})/i);
+      if (!match) return '08:00';
+      const h = Math.max(0, Math.min(23, parseInt(match[1], 10)));
+      const m = Math.max(0, Math.min(59, parseInt(match[2], 10)));
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function addMinutesToTimeStr(startStr, minsToAdd) {
+      const [hStr, mStr] = normalizeTime24h(startStr).split(':');
+      const baseTotal = parseInt(hStr, 10) * 60 + parseInt(mStr, 10);
+      const total = Math.round(baseTotal + (Number(minsToAdd) || 0));
+      const dayMins = ((total % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(dayMins / 60)).padStart(2, '0');
+      const mm = String(dayMins % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function formatMinutes(totalMins) {
+      const rounded = Math.max(0, Math.round(Number(totalMins) || 0));
+      const h = Math.floor(rounded / 60);
+      const m = rounded % 60;
+      if (h === 0) return `${m} min`;
+      if (m === 0) return `${h} h`;
+      return `${h} h ${m} min`;
+    }
+
+    // Validación geográfica centrada en Catalunya (tierra firme)
+    function isCatalunyaCoord(lat, lng) {
+      if (
+        typeof lat !== 'number' ||
+        typeof lng !== 'number' ||
+        Number.isNaN(lat) ||
+        Number.isNaN(lng)
+      ) {
+        return false;
+      }
+      if (lat < 41.15 || lat > 42.75 || lng < 1.35 || lng > 3.33) {
+        return false;
+      }
+      if (lat < 41.50 && lng > 2.38) return false;
+      if (lat < 41.70 && lng > 2.88) return false;
+      if (lat < 41.95 && lng > 3.22) return false;
+      return true;
+    }
+
+    const CATALUNYA_MUNICIPALITIES = [
+      { keys: ['olot'], label: 'Olot', lat: 42.18096, lng: 2.49012 },
+      { keys: ['salt'], label: 'Salt', lat: 41.97421, lng: 2.79082 },
+      { keys: ['llavaneres', 'sant andreu de llavaneres', 'llavaneras'], label: 'Sant Andreu de Llavaneres', lat: 41.57331, lng: 2.48285 },
+      { keys: ['berga'], label: 'Berga', lat: 42.10431, lng: 1.84628 },
+      { keys: ["l'escala", 'escala', 'lescala'], label: "L'Escala", lat: 42.12485, lng: 3.13224 },
+      { keys: ['llambilles', 'llambillas'], label: 'Llambilles', lat: 41.92114, lng: 2.85889 },
+      { keys: ['juia', 'juià'], label: 'Juià', lat: 42.03399, lng: 2.89962 },
+      { keys: ['girona', 'gerona'], label: 'Girona', lat: 41.97940, lng: 2.82142 },
+      { keys: ['figueres', 'figueras'], label: 'Figueres', lat: 42.26663, lng: 2.96163 },
+      { keys: ['banyoles', 'bañolas'], label: 'Banyoles', lat: 42.11936, lng: 2.76645 },
+      { keys: ['palafrugell'], label: 'Palafrugell', lat: 41.91739, lng: 3.16310 },
+      { keys: ['sant feliu de guixols', 'sant feliu'], label: 'Sant Feliu de Guíxols', lat: 41.78102, lng: 3.02985 },
+      { keys: ['blanes'], label: 'Blanes', lat: 41.67419, lng: 2.79036 },
+      { keys: ['lloret de mar', 'lloret'], label: 'Lloret de Mar', lat: 41.69993, lng: 2.84565 },
+      { keys: ['vic'], label: 'Vic', lat: 41.93043, lng: 2.25459 },
+      { keys: ['manresa'], label: 'Manresa', lat: 41.72815, lng: 1.82399 },
+      { keys: ['sabadell'], label: 'Sabadell', lat: 41.54329, lng: 2.10942 },
+      { keys: ['mataro', 'mataró'], label: 'Mataró', lat: 41.54211, lng: 2.44450 },
+      { keys: ['granollers'], label: 'Granollers', lat: 41.60801, lng: 2.28773 },
+      { keys: ['terrassa', 'tarrasa'], label: 'Terrassa', lat: 41.56330, lng: 2.00890 }
+    ];
+
+    function findMunicipalityFallback(cityText) {
+      if (!cityText) return null;
+      const clean = String(cityText)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+      for (const item of CATALUNYA_MUNICIPALITIES) {
+        if (item.keys.some((k) => clean.includes(k))) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    async function geocodeCatalunyaCity(cityName) {
+      const localMatch = findMunicipalityFallback(cityName);
+      if (localMatch) return { lat: localMatch.lat, lng: localMatch.lng, label: localMatch.label };
+      if (!cityName || cityName.length < 3) return null;
+
+      try {
+        const q = encodeURIComponent(`${cityName}, Catalunya, Spain`);
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+        if (!resp.ok) return null;
+        const results = await resp.json();
+        if (Array.isArray(results) && results[0]) {
+          const lat = parseFloat(results[0].lat);
+          const lng = parseFloat(results[0].lon);
+          if (isCatalunyaCoord(lat, lng)) {
+            return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), label: cityName };
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function normalizeCoordToken(rawToken, kind) {
+      if (!rawToken) return NaN;
+      const cleaned = String(rawToken)
+        .replace(/[Oo]/g, '0')
+        .replace(/[Il|!]/g, '1')
+        .replace(/\s+/g, '')
+        .replace(/,/g, '.');
+
+      if (!/^-?\d{1,2}\.\d{3,8}$/.test(cleaned)) return NaN;
+
+      const val = parseFloat(cleaned);
+      if (Number.isNaN(val)) return NaN;
+
+      if (kind === 'lat' && val >= 41.15 && val <= 42.75) return val;
+      if (kind === 'lng' && val >= 1.35 && val <= 3.33) return val;
+      return NaN;
+    }
+
+    function parseLatLng(input) {
+      if (!input) return null;
+      const rawStr = String(input);
+
+      const latLabeled = rawStr.match(/Latitud[^\d\-]{0,25}([-+]?\d{1,2}\s*[.,]\s*\d{3,8})/i);
+      const lngLabeled = rawStr.match(/Longitud[^\d\-]{0,25}([-+]?\d{1,2}\s*[.,]\s*\d{3,8})/i);
+
+      const labeledLat = latLabeled ? normalizeCoordToken(latLabeled[1], 'lat') : NaN;
+      const labeledLng = lngLabeled ? normalizeCoordToken(lngLabeled[1], 'lng') : NaN;
+
+      if (!Number.isNaN(labeledLat) && !Number.isNaN(labeledLng) && isCatalunyaCoord(labeledLat, labeledLng)) {
+        return { lat: Number(labeledLat.toFixed(6)), lng: Number(labeledLng.toFixed(6)) };
+      }
+
+      const normalized = rawStr
+        .replace(/(\d)\s+([.,])\s*(\d)/g, '$1$2$3')
+        .replace(/([.,])\s+(\d)/g, '$1$2')
+        .replace(/,/g, '.');
+
+      const matches = normalized.match(/-?\d{1,2}\.\d{3,8}/g) || [];
+      let foundLat = !Number.isNaN(labeledLat) ? labeledLat : NaN;
+      let foundLng = !Number.isNaN(labeledLng) ? labeledLng : NaN;
+
+      for (const m of matches) {
+        const num = parseFloat(m);
+        if (Number.isNaN(num)) continue;
+        if (Number.isNaN(foundLat) && num >= 41.15 && num <= 42.75) {
+          foundLat = num;
+        } else if (Number.isNaN(foundLng) && num >= 1.35 && num <= 3.33) {
+          foundLng = num;
+        }
+      }
+
+      if (typeof foundLat === 'number' && typeof foundLng === 'number' && isCatalunyaCoord(foundLat, foundLng)) {
+        return { lat: Number(foundLat.toFixed(6)), lng: Number(foundLng.toFixed(6)) };
+      }
+
+      return null;
+    }
+
+    // Normalización de cada parada (solo Papel 30 min o Lona 50 min por defecto, editable a mano)
+    function normalizeStop(raw, index = 0) {
+      const isLona = String(raw?.supportType || '').toLowerCase() === 'lona';
+      const supportType = isLona ? 'Lona' : 'Papel';
+      const defaultWork = supportType === 'Lona' ? 50 : 30;
+      const parsedWork = Number(raw?.workMinutes);
+      const workMinutes = Number.isFinite(parsedWork) && parsedWork >= 0 ? Math.round(parsedWork) : defaultWork;
+
+      const cityStr = String(raw?.city ?? '').trim();
+      const isTerrassaCity = /\bterrassa\b/i.test(cityStr);
+      let lat = Number(raw?.lat);
+      let lng = Number(raw?.lng);
+
+      // Evitar que coordenadas heredadas de la base de Terrassa se asignen a vallas de otros municipios
+      const isExactBaseCoords =
+        Math.abs(lat - BASE_ORIGIN_TERRASSA.lat) < 0.00015 &&
+        Math.abs(lng - BASE_ORIGIN_TERRASSA.lng) < 0.00015;
+      if (isExactBaseCoords && !isTerrassaCity) {
+        lat = NaN;
+        lng = NaN;
+      }
+
+      let validCoords = isCatalunyaCoord(lat, lng);
+      let usedCityFallback = false;
+
+      if (!validCoords && cityStr) {
+        const muni = findMunicipalityFallback(cityStr);
+        if (muni) {
+          lat = muni.lat;
+          lng = muni.lng;
+          validCoords = true;
+          usedCityFallback = true;
+        }
+      }
+
+      return {
+        id: raw?.id || `stop-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+        vallaNumber: String(raw?.vallaNumber ?? '').trim(),
+        city: cityStr,
+        name: String(raw?.name ?? '').trim(),
+        newCreatividad: String(raw?.newCreatividad ?? '').trim(),
+        lat: validCoords ? Number(lat.toFixed(6)) : null,
+        lng: validCoords ? Number(lng.toFixed(6)) : null,
+        missingCoords: !validCoords || usedCityFallback || Boolean(raw?.missingCoords),
+        workMinutes,
+        supportType,
+        photoUrl: String(raw?.photoUrl ?? ''),
+        thumbUrl: String(raw?.thumbUrl ?? raw?.photoUrl ?? ''),
+        manualNumber: Boolean(raw?.manualNumber)
+      };
+    }
+
+    function hasValidStopCoords(stop) {
+      return Boolean(stop && typeof stop.lat === 'number' && typeof stop.lng === 'number' && isCatalunyaCoord(stop.lat, stop.lng));
+    }
+
+    function formatStopShortLabel(stop) {
+      if (!stop) return '';
+      if (stop.isBase) return 'C/ Atenas, 10, Terrassa';
+      const numPart = stop.vallaNumber ? `Valla ${stop.vallaNumber}` : 'Valla s/n';
+      const cityPart = stop.city ? ` (${stop.city})` : '';
+      return `${numPart}${cityPart}`;
+    }
+
+    // Cálculo de distancias y tramos de carretera
+    function distanceMetersExact(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLng = ((lng2 - lng1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLng / 2) *
+          Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function getFullJourneyWaypoints() {
+      const pts = [
+        {
+          ...BASE_ORIGIN_TERRASSA,
+          legRole: 'start'
+        }
+      ];
+
+      state.stops.forEach((s, idx) => {
+        if (hasValidStopCoords(s)) {
+          pts.push({
+            ...s,
+            stopIndex: idx
+          });
+        }
+      });
+
+      if (state.roundTrip && pts.length > 1) {
+        pts.push({
+          ...BASE_ORIGIN_TERRASSA,
+          legRole: 'return'
+        });
+      }
+
+      return pts;
+    }
+
+    function buildFallbackLegs(waypoints) {
+      const legs = [];
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const a = waypoints[i];
+        const b = waypoints[i + 1];
+        const straightMeters = distanceMetersExact(a.lat, a.lng, b.lat, b.lng);
+        const roadMeters = straightMeters * 1.28;
+        const baseSeconds = (roadMeters / 1000 / 62) * 3600;
+        legs.push({
+          distanceMeters: roadMeters,
+          baseDurationSeconds: baseSeconds
+        });
+      }
+      return legs;
+    }
+
+    async function calculateRouteAndRender() {
+      const statusBadge = document.getElementById('routeStatusBadge');
+      const waypoints = getFullJourneyWaypoints();
+
+      if (waypoints.length < 2) {
+        state.legs = [];
+        state.routeGeometry = null;
+        if (statusBadge) statusBadge.textContent = 'Sin paradas';
+        renderAll();
+        return;
+      }
+
+      if (statusBadge) statusBadge.textContent = 'Calculando ruta...';
+
+      try {
+        const coordsStr = waypoints.map((p) => `${p.lng},${p.lat}`).join(';');
+        const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson&steps=false`;
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('OSRM HTTP error');
+        const data = await resp.json();
+        if (data.code !== 'Ok' || !data.routes || !data.routes[0]) {
+          throw new Error('OSRM sin ruta');
+        }
+
+        const route = data.routes[0];
+        state.legs = (route.legs || []).map((leg) => ({
+          distanceMeters: Number(leg.distance) || 0,
+          baseDurationSeconds: Number(leg.duration) || 0
+        }));
+
+        if (route.geometry && Array.isArray(route.geometry.coordinates)) {
+          state.routeGeometry = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+        } else {
+          state.routeGeometry = waypoints.map((p) => [p.lat, p.lng]);
+        }
+
+        if (statusBadge) statusBadge.textContent = 'Ruta calculada';
+      } catch (err) {
+        state.legs = buildFallbackLegs(waypoints);
+        state.routeGeometry = waypoints.map((p) => [p.lat, p.lng]);
+        if (statusBadge) statusBadge.textContent = 'Ruta estimada';
+      }
+
+      renderAll();
+    }
+
+    // Mapa interactivo Leaflet
+    function initMap() {
+      const mapEl = document.getElementById('map');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      map = L.map('map').setView([BASE_ORIGIN_TERRASSA.lat, BASE_ORIGIN_TERRASSA.lng], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      markersLayer = L.layerGroup().addTo(map);
+      routeLineLayer = L.layerGroup().addTo(map);
+    }
+
+    function updateMapDisplay() {
+      if (!map || !markersLayer || !routeLineLayer) return;
+      markersLayer.clearLayers();
+      routeLineLayer.clearLayers();
+
+      const boundsPoints = [[BASE_ORIGIN_TERRASSA.lat, BASE_ORIGIN_TERRASSA.lng]];
+
+      const baseIcon = L.divIcon({
+        className: 'custom-base-marker',
+        html: `<div style="background:#059669;color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);">A10</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+
+      L.marker([BASE_ORIGIN_TERRASSA.lat, BASE_ORIGIN_TERRASSA.lng], { icon: baseIcon })
+        .bindPopup('<strong>Base: C/ Atenas, 10, Terrassa</strong>')
+        .addTo(markersLayer);
+
+      const usedSpots = [];
+      state.stops.forEach((stop, idx) => {
+        if (!hasValidStopCoords(stop)) return;
+        let displayLat = stop.lat;
+        let displayLng = stop.lng;
+
+        const dupCount = usedSpots.filter(
+          (p) => Math.abs(p.lat - displayLat) < 0.00025 && Math.abs(p.lng - displayLng) < 0.00025
+        ).length;
+        usedSpots.push({ lat: displayLat, lng: displayLng });
+
+        if (dupCount > 0) {
+          const angle = dupCount * 1.1;
+          displayLat += Math.sin(angle) * 0.00035;
+          displayLng += Math.cos(angle) * 0.00035;
+        }
+
+        boundsPoints.push([displayLat, displayLng]);
+
+        const stopIcon = L.divIcon({
+          className: 'custom-stop-marker',
+          html: `<div style="background:#2563eb;color:#fff;width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);">${idx + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+
+        const popupTitle = escapeHtml(formatStopShortLabel(stop));
+        const popupCoords = `${stop.lat.toFixed(6)}, ${stop.lng.toFixed(6)}`;
+        L.marker([displayLat, displayLng], { icon: stopIcon })
+          .bindPopup(`<strong>#${idx + 1} · ${popupTitle}</strong><br/><span style="font-size:11px;color:#475569;">${popupCoords}</span>`)
+          .addTo(markersLayer);
+      });
+
+      if (Array.isArray(state.routeGeometry) && state.routeGeometry.length > 1) {
+        L.polyline(state.routeGeometry, {
+          color: '#2563eb',
+          weight: 4,
+          opacity: 0.85
+        }).addTo(routeLineLayer);
+      }
+
+      if (boundsPoints.length === 1) {
+        map.setView(boundsPoints[0], 12);
+      } else {
+        map.fitBounds(L.latLngBounds(boundsPoints), { padding: [34, 34], maxZoom: 15 });
+      }
+    }
+
+    // Acciones sobre paradas: reordenar por número, flechas, cambiar Papel (30) / Lona (50), horas/min manuales, etc.
+    function reorderStopToPosition(fromIndex, targetPos1Based) {
+      const total = state.stops.length;
+      if (total <= 1) return;
+      const parsed = parseInt(targetPos1Based, 10);
+      if (Number.isNaN(parsed)) {
+        renderAll();
+        return;
+      }
+      const toIndex = Math.max(0, Math.min(total - 1, parsed - 1));
+      if (toIndex === fromIndex) {
+        renderAll();
+        return;
+      }
+      const [moved] = state.stops.splice(fromIndex, 1);
+      state.stops.splice(toIndex, 0, moved);
+      state.currentLegIndex = 0;
+      calculateRouteAndRender();
+    }
+
+    function moveStop(index, delta) {
+      const newIndex = index + delta;
+      if (newIndex < 0 || newIndex >= state.stops.length) return;
+      const [moved] = state.stops.splice(index, 1);
+      state.stops.splice(newIndex, 0, moved);
+      state.currentLegIndex = 0;
+      calculateRouteAndRender();
+    }
+
+    function removeStop(index) {
+      state.stops.splice(index, 1);
+      state.currentLegIndex = 0;
+      calculateRouteAndRender();
+    }
+
+    function toggleStopMaterial(index) {
+      const stop = state.stops[index];
+      if (!stop) return;
+      if (stop.supportType === 'Lona') {
+        stop.supportType = 'Papel';
+        stop.workMinutes = 30;
+      } else {
+        stop.supportType = 'Lona';
+        stop.workMinutes = 50;
+      }
+      renderAll();
+    }
+
+    function setStopMaterial(index, material) {
+      const stop = state.stops[index];
+      if (!stop) return;
+      stop.supportType = material === 'Lona' ? 'Lona' : 'Papel';
+      stop.workMinutes = stop.supportType === 'Lona' ? 50 : 30;
+      renderAll();
+    }
+
+    function updateStopDurationParts(index, hoursVal, minsVal) {
+      const stop = state.stops[index];
+      if (!stop) return;
+      const h = Math.max(0, parseInt(hoursVal, 10) || 0);
+      const m = Math.max(0, parseInt(minsVal, 10) || 0);
+      stop.workMinutes = h * 60 + m;
+      renderAll();
+    }
+
+    function updateStopField(index, field, value) {
+      const stop = state.stops[index];
+      if (!stop) return;
+      stop[field] = String(value ?? '').trim();
+      persistActiveSession();
+      updateMapDisplay();
+      renderGoogleMapsExport();
+    }
+
+    function updateStopCoordsManual(index, rawCoords) {
+      const stop = state.stops[index];
+      if (!stop) return;
+      const parsed = parseLatLng(rawCoords);
+      if (!parsed) {
+        showToast('Coordenadas no válidas para Catalunya (ej. 41.962692, 2.794328).', 'error');
+        renderAll();
+        return;
+      }
+      stop.lat = parsed.lat;
+      stop.lng = parsed.lng;
+      stop.missingCoords = false;
+      calculateRouteAndRender();
+    }
+
+    function clearAllStops() {
+      state.stops = [];
+      state.legs = [];
+      state.routeGeometry = null;
+      state.currentLegIndex = 0;
+      persistActiveSession();
+      renderAll();
+      showToast('Lista de vallas vaciada.', 'info');
+    }
+
+    // Renderizado de tarjetas, tiempos de conducción entre vallas y Google Maps
+    function renderAll() {
+      const trafficFactor = 1 + (Number(state.trafficPercent) || 0) / 100;
+      const waypoints = getFullJourneyWaypoints();
+
+      let totalDistanceMeters = 0;
+      let totalDriveMinutes = 0;
+      let totalWorkMinutes = 0;
+
+      const legDetails = [];
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const leg = state.legs[i] || { distanceMeters: 0, baseDurationSeconds: 0 };
+        const distKm = (leg.distanceMeters || 0) / 1000;
+        const driveMins = Math.round(((leg.baseDurationSeconds || 0) * trafficFactor) / 60);
+        totalDistanceMeters += leg.distanceMeters || 0;
+        totalDriveMinutes += driveMins;
+        legDetails.push({
+          from: waypoints[i],
+          to: waypoints[i + 1],
+          distKm,
+          driveMins
+        });
+      }
+
+      state.stops.forEach((s) => {
+        totalWorkMinutes += Math.max(0, Number(s.workMinutes) || 0);
+      });
+
+      const totalJourneyMinutes = totalDriveMinutes + totalWorkMinutes;
+      const estimatedEndTime = state.stops.length > 0 ? addMinutesToTimeStr(state.startTime, totalJourneyMinutes) : '--:--';
+
+      const statStops = document.getElementById('statStops');
+      const statDistance = document.getElementById('statDistance');
+      const statDriveTime = document.getElementById('statDriveTime');
+      const statWorkTime = document.getElementById('statWorkTime');
+      const statTotalTime = document.getElementById('statTotalTime');
+      const statEndTime = document.getElementById('statEndTime');
+
+      if (statStops) statStops.textContent = String(state.stops.length);
+      if (statDistance) statDistance.textContent = `${(totalDistanceMeters / 1000).toFixed(1)} km`;
+      if (statDriveTime) statDriveTime.textContent = formatMinutes(totalDriveMinutes);
+      if (statWorkTime) statWorkTime.textContent = formatMinutes(totalWorkMinutes);
+      if (statTotalTime) statTotalTime.textContent = formatMinutes(totalJourneyMinutes);
+      if (statEndTime) statEndTime.textContent = estimatedEndTime;
+
+      const container = document.getElementById('stopsListContainer');
+      if (container) {
+        if (state.stops.length === 0) {
+          container.innerHTML = `
+            <div class="p-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 text-center space-y-2">
+              <p class="text-sm font-bold text-slate-700">Todavía no hay vallas en esta ruta</p>
+              <p class="text-xs text-slate-500">Pulsa <strong>Leer Capturas CHRONOS</strong> o añade una valla manualmente arriba.</p>
+            </div>
+          `;
+        } else {
+          let cursorTime = state.startTime;
+          let html = `
+            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between text-xs">
+              <span class="font-bold text-emerald-900">🟢 Salida desde C/ Atenas, 10, Terrassa</span>
+              <span class="font-extrabold text-emerald-800">${cursorTime}</span>
+            </div>
+          `;
+
+          state.stops.forEach((stop, idx) => {
+            const validGps = hasValidStopCoords(stop);
+            const incomingLeg = validGps && legDetails[idx] ? legDetails[idx] : { distKm: 0, driveMins: 0 };
+            cursorTime = addMinutesToTimeStr(cursorTime, incomingLeg.driveMins);
+            const arrivalTime = cursorTime;
+            const workMins = Math.max(0, Number(stop.workMinutes) || 0);
+            const workH = Math.floor(workMins / 60);
+            const workM = workMins % 60;
+            cursorTime = addMinutesToTimeStr(cursorTime, workMins);
+            const departureTime = cursorTime;
+
+            const isLona = stop.supportType === 'Lona';
+            const legFromName = idx === 0 ? 'Base A10' : formatStopShortLabel(state.stops[idx - 1]);
+            const legToName = formatStopShortLabel(stop);
+            const coordsDisplay = validGps ? `${stop.lat.toFixed(6)}, ${stop.lng.toFixed(6)}` : '';
+            const mapsHref = validGps
+              ? `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}&travelmode=driving`
+              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.city || 'Catalunya')}`;
+
+            html += `
+              <div class="flex justify-center">
+                <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                  ↓ ${escapeHtml(legFromName)} → ${escapeHtml(legToName)}: <strong>${incomingLeg.distKm.toFixed(1)} km · ${formatMinutes(incomingLeg.driveMins)} conducción</strong>
+                </span>
+              </div>
+
+              <article class="rounded-2xl border ${stop.missingCoords ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200 bg-white'} p-4 shadow-xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <label class="inline-flex items-center bg-slate-900 text-white rounded-xl px-2.5 py-1 text-xs font-extrabold shadow-xs gap-1" title="Escribe el número de posición en la ruta (1 a ${state.stops.length})">
+                      <span>Ruta #</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="${state.stops.length}"
+                        value="${idx + 1}"
+                        aria-label="Número de posición en ruta"
+                        onchange="reorderStopToPosition(${idx}, this.value)"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                        class="w-11 text-center bg-slate-800 text-white font-extrabold rounded-md py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onclick="toggleStopMaterial(${idx})"
+                      class="px-3 py-1 rounded-xl text-xs font-bold border transition ${
+                        isLona
+                          ? 'bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200'
+                          : 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200'
+                      }"
+                      title="Pulsa para alternar entre Papel (30 min) y Lona (50 min)"
+                    >
+                      ${isLona ? 'Lona (50 min) ↻' : 'Papel (30 min) ↻'}
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onclick="moveStop(${idx}, -1)"
+                      ${idx === 0 ? 'disabled' : ''}
+                      class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-bold transition"
+                      title="Subir en ruta"
+                    >↑</button>
+                    <button
+                      type="button"
+                      onclick="moveStop(${idx}, 1)"
+                      ${idx === state.stops.length - 1 ? 'disabled' : ''}
+                      class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-bold transition"
+                      title="Bajar en ruta"
+                    >↓</button>
+                    <a
+                      href="${mapsHref}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                    >Ir (Maps)</a>
+                    <button
+                      type="button"
+                      onclick="removeStop(${idx})"
+                      class="w-8 h-8 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition"
+                      title="Eliminar valla"
+                    >✕</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                    <span class="text-xs font-bold text-indigo-900 shrink-0">Nº Valla:</span>
+                    <input
+                      type="text"
+                      value="${escapeHtml(stop.vallaNumber)}"
+                      placeholder="Sin número"
+                      onchange="updateStopField(${idx}, 'vallaNumber', this.value)"
+                      class="w-full bg-transparent text-sm font-extrabold text-slate-900 focus:outline-none"
+                    />
+                  </div>
+
+                  <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                    <span class="text-xs font-bold text-emerald-900 shrink-0">📍 Población:</span>
+                    <input
+                      type="text"
+                      value="${escapeHtml(stop.city)}"
+                      placeholder="Municipio / Población"
+                      onchange="updateStopField(${idx}, 'city', this.value)"
+                      class="w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-emerald-50/40 border border-emerald-200/80 space-y-1.5">
+                  <label class="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">
+                    🎨 Creatividad a poner
+                  </label>
+                  <input
+                    type="text"
+                    value="${escapeHtml(stop.newCreatividad)}"
+                    placeholder="Escribe o corrige aquí la creatividad..."
+                    onchange="updateStopField(${idx}, 'newCreatividad', this.value)"
+                    class="w-full rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                ${
+                  stop.photoUrl
+                    ? `<div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer" onclick="openPhotoLightbox('${stop.photoUrl}', '${escapeHtml(formatStopShortLabel(stop))}', '${escapeHtml(coordsDisplay || stop.city || 'Sin GPS')}')">
+                        <img src="${stop.photoUrl}" alt="Ficha ${escapeHtml(formatStopShortLabel(stop))}" class="w-full max-h-48 object-cover" />
+                      </div>`
+                    : ''
+                }
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                  <div class="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value="${escapeHtml(coordsDisplay)}"
+                      placeholder="Sin GPS · Pega Lat, Lng"
+                      onchange="updateStopCoordsManual(${idx}, this.value)"
+                      class="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 w-44 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      title="Coordenadas GPS (Lat, Lng) editables"
+                    />
+                    ${!validGps ? '<span class="text-[11px] font-bold text-rose-700">⚠️ Falta GPS</span>' : stop.missingCoords ? '<span class="text-[11px] font-bold text-amber-700">⚠️ GPS aprox. municipio</span>' : ''}
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-slate-600 font-semibold">Fijación:</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="23"
+                      value="${workH}"
+                      onchange="updateStopDurationParts(${idx}, this.value, ${workM})"
+                      class="w-12 text-center font-bold rounded-lg border border-slate-300 py-1 bg-white"
+                    />
+                    <span class="text-slate-500">h</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="59"
+                      value="${workM}"
+                      onchange="updateStopDurationParts(${idx}, ${workH}, this.value)"
+                      class="w-14 text-center font-bold rounded-lg border border-slate-300 py-1 bg-white"
+                    />
+                    <span class="text-slate-500">min</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <span class="text-slate-600">Llegada: <strong class="text-slate-900">${arrivalTime}</strong></span>
+                  <span class="text-slate-600">Salida: <strong class="text-blue-600">${departureTime}</strong></span>
+                </div>
+              </article>
+            `;
+          });
+
+          if (state.roundTrip && state.stops.length > 0) {
+            const returnLeg = legDetails[legDetails.length - 1] || { distKm: 0, driveMins: 0 };
+            const lastStopLabel = formatStopShortLabel(state.stops[state.stops.length - 1]);
+            const baseArrivalTime = addMinutesToTimeStr(cursorTime, returnLeg.driveMins);
+            html += `
+              <div class="flex justify-center">
+                <span class="text-[11px] font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                  ↓ Tramo final (${escapeHtml(lastStopLabel)} → C/ Atenas 10): <strong>${returnLeg.distKm.toFixed(1)} km · ${formatMinutes(returnLeg.driveMins)} conducción</strong>
+                </span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs space-y-1">
+                <p class="font-bold text-amber-950">↩ Regreso final a C/ Atenas, 10, Terrassa</p>
+                <p class="text-amber-900">Llegada a base: <strong>${baseArrivalTime}</strong></p>
+              </div>
+            `;
+          }
+
+          container.innerHTML = html;
+        }
+      }
+
+      updateMapDisplay();
+      renderGoogleMapsExport();
+      updateGpsUiTelemetry();
+      persistActiveSession();
+    }
+
+    function renderGoogleMapsExport() {
+      const box = document.getElementById('gmapsExportContainer');
+      const badge = document.getElementById('activeLegBadge');
+      const waypoints = getFullJourneyWaypoints();
+
+      if (!box || !badge) return;
+
+      if (waypoints.length < 2) {
+        badge.textContent = 'Sin tramos';
+        box.innerHTML = `<p class="text-xs text-slate-400">Añade vallas para habilitar los tramos de Google Maps.</p>`;
+        return;
+      }
+
+      const totalLegs = waypoints.length - 1;
+      if (state.currentLegIndex >= totalLegs) state.currentLegIndex = 0;
+      badge.textContent = `Tramo ${state.currentLegIndex + 1} de ${totalLegs}`;
+
+      let html = '';
+      for (let i = 0; i < totalLegs; i++) {
+        const fromPt = waypoints[i];
+        const toPt = waypoints[i + 1];
+        const fromLabel = fromPt.isBase ? 'Base A10' : formatStopShortLabel(fromPt);
+        const toLabel = toPt.isBase ? 'Base A10' : formatStopShortLabel(toPt);
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${fromPt.lat},${fromPt.lng}&destination=${toPt.lat},${toPt.lng}&travelmode=driving`;
+        const isCurrent = i === state.currentLegIndex;
+
+        html += `
+          <div class="p-2.5 rounded-xl border ${isCurrent ? 'border-blue-400 bg-blue-50/60' : 'border-slate-200 bg-white'} flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-900 truncate">${i + 1}. ${escapeHtml(fromLabel)} → ${escapeHtml(toLabel)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="selectActiveLeg(${i})" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold ${isCurrent ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700'}">
+                ${isCurrent ? 'Activo' : 'Fijar'}
+              </button>
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                Maps ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = html;
+    }
+
+    function selectActiveLeg(index) {
+      state.currentLegIndex = index;
+      state.gps.arrivedAtCurrentTarget = false;
+      renderGoogleMapsExport();
+      updateGpsUiTelemetry();
+    }
+
+    function completeCurrentLegAndAdvance() {
+      const waypoints = getFullJourneyWaypoints();
+      const totalLegs = waypoints.length - 1;
+      if (totalLegs <= 0) return;
+
+      state.gps.arrivedAtCurrentTarget = false;
+      if (state.currentLegIndex + 1 < totalLegs) {
+        state.currentLegIndex += 1;
+        const nextFrom = waypoints[state.currentLegIndex];
+        const nextTo = waypoints[state.currentLegIndex + 1];
+        renderGoogleMapsExport();
+        updateGpsUiTelemetry();
+        if (state.gps.autoOpenMaps && nextFrom && nextTo) {
+          const nextUrl = `https://www.google.com/maps/dir/?api=1&origin=${nextFrom.lat},${nextFrom.lng}&destination=${nextTo.lat},${nextTo.lng}&travelmode=driving`;
+          window.open(nextUrl, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        showToast('Has completado todos los tramos de la ruta.', 'success');
+      }
+    }
+
+    function toggleGpsWatcher() {
+      if (!navigator.geolocation) {
+        showToast('Tu navegador no soporta GPS en tiempo real.', 'error');
+        return;
+      }
+
+      if (state.gps.active) {
+        if (state.gps.watchId !== null) {
+          navigator.geolocation.clearWatch(state.gps.watchId);
+        }
+        state.gps.active = false;
+        state.gps.watchId = null;
+        state.gps.arrivedAtCurrentTarget = false;
+        state.gps.lastDistanceM = null;
+        updateGpsUiTelemetry();
+        showToast('Detección GPS detenida.', 'info');
+        return;
+      }
+
+      state.gps.active = true;
+      state.gps.arrivedAtCurrentTarget = false;
+      state.gps.watchId = navigator.geolocation.watchPosition(
+        handleGpsPositionUpdate,
+        (err) => {
+          showToast(`Error GPS: ${err.message}`, 'error');
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+      updateGpsUiTelemetry();
+      showToast('Detección GPS automática activada.', 'success');
+    }
+
+    function useCurrentDeviceLocation() {
+      if (!navigator.geolocation) {
+        showToast('Tu navegador no soporta geolocalización.', 'error');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const inp = document.getElementById('coordsInput');
+          if (inp) {
+            inp.value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+          }
+          showToast('Coordenadas GPS actuales rellenadas.', 'success');
+        },
+        (err) => {
+          showToast(`No se pudo obtener GPS: ${err.message}`, 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function updateGpsUiTelemetry() {
+      const badge = document.getElementById('gpsStatusBadge');
+      const liveBox = document.getElementById('gpsLiveTelemetry');
+      const btn = document.getElementById('btnToggleGpsWatcher');
+      if (!badge || !liveBox || !btn) return;
+
+      if (!state.gps.active) {
+        badge.textContent = 'GPS apagado';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700';
+        btn.textContent = 'Activar detección GPS automática';
+        btn.className = 'w-full py-2 px-3 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition';
+        liveBox.textContent = 'Distancia a destino actual: --';
+        return;
+      }
+
+      btn.textContent = 'Detener detección GPS';
+      btn.className = 'w-full py-2 px-3 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition';
+
+      const waypoints = getFullJourneyWaypoints();
+      const targetPt = waypoints[state.currentLegIndex + 1];
+      const distText =
+        typeof state.gps.lastDistanceM === 'number'
+          ? state.gps.lastDistanceM >= 1000
+            ? `${(state.gps.lastDistanceM / 1000).toFixed(2)} km`
+            : `${Math.round(state.gps.lastDistanceM)} m`
+          : 'buscando señal...';
+
+      if (state.gps.arrivedAtCurrentTarget) {
+        badge.textContent = 'En ubicación (esperando salida)';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200';
+      } else {
+        badge.textContent = 'GPS activo · En camino';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200';
+      }
+
+      const targetLabel = targetPt
+        ? (targetPt.legRole ? (targetPt.name || 'C/ Atenas, 10, Terrassa') : formatStopShortLabel(targetPt))
+        : '';
+
+      liveBox.textContent = targetPt
+        ? `Destino (${targetLabel}): ${distText} · Llegada ≤${state.gps.arrivalRadiusM}m / Salida ≥${state.gps.departureRadiusM}m`
+        : `Distancia: ${distText}`;
+    }
+
+    function handleGpsPositionUpdate(pos) {
+      if (!state.gps.active) return;
+      const waypoints = getFullJourneyWaypoints();
+      if (waypoints.length < 2) {
+        updateGpsUiTelemetry();
+        return;
+      }
+
+      const maxLegIndex = waypoints.length - 2;
+      if (state.currentLegIndex > maxLegIndex) state.currentLegIndex = maxLegIndex;
+      const targetPt = waypoints[state.currentLegIndex + 1];
+      if (!targetPt) return;
+
+      const userLat = pos.coords.latitude;
+      const userLng = pos.coords.longitude;
+      state.gps.lastCoords = { lat: userLat, lng: userLng };
+      const distM = distanceMetersExact(userLat, userLng, targetPt.lat, targetPt.lng);
+      state.gps.lastDistanceM = distM;
+      const targetLabel = targetPt.legRole ? (targetPt.name || 'C/ Atenas, 10, Terrassa') : formatStopShortLabel(targetPt);
+
+      if (!state.gps.arrivedAtCurrentTarget && distM <= state.gps.arrivalRadiusM) {
+        state.gps.arrivedAtCurrentTarget = true;
+        showToast(`Llegada detectada a ${targetLabel}. Al salir pasarás al siguiente tramo.`, 'success');
+      } else if (state.gps.arrivedAtCurrentTarget && distM >= state.gps.departureRadiusM) {
+        showToast(`Salida detectada de ${targetLabel}. Avanzando al siguiente tramo...`, 'info');
+        completeCurrentLegAndAdvance();
+      }
+
+      updateGpsUiTelemetry();
+    }
+
+    // Lectura OCR rápida y precisa de capturas de ficha (doble worker en paralelo)
+    async function ensureOcrWorkers() {
+      if (typeof Tesseract === 'undefined') throw new Error('Tesseract no disponible');
+      if (!ocrWorker) {
+        ocrWorker = await Tesseract.createWorker('eng', 1, {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              const bar = document.getElementById('ocrProgressBar');
+              const pctTxt = document.getElementById('ocrPercentText');
+              if (bar) bar.style.width = `${pct}%`;
+              if (pctTxt) pctTxt.textContent = `${pct}%`;
+            }
+          }
+        });
+        await ocrWorker.setParameters({
+          preserve_interword_spaces: '1'
+        });
+      }
+      if (!numericOcrWorker) {
+        numericOcrWorker = await Tesseract.createWorker('eng', 1);
+        await numericOcrWorker.setParameters({
+          tessedit_char_whitelist: '0123456789.,:-LatitudLongitudFichanmValla ',
+          preserve_interword_spaces: '1'
+        });
+      }
+      return { textWorker: ocrWorker, numWorker: numericOcrWorker };
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImageFromUrl(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    function cropCanvasToDataUrl(img, sxRatio, syRatio, swRatio, shRatio, scale = 3) {
+      const sx = Math.max(0, Math.floor(img.width * sxRatio));
+      const sy = Math.max(0, Math.floor(img.height * syRatio));
+      const sw = Math.max(1, Math.min(img.width - sx, Math.floor(img.width * swRatio)));
+      const sh = Math.max(1, Math.min(img.height - sy, Math.floor(img.height * shRatio)));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(sw * scale);
+      canvas.height = Math.round(sh * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/png');
+    }
+
+    function cropSharpenedHighContrastDataUrl(img, sxRatio, syRatio, swRatio, shRatio, scale = 4, threshold = null, invert = false) {
+      const sx = Math.max(0, Math.floor(img.width * sxRatio));
+      const sy = Math.max(0, Math.floor(img.height * syRatio));
+      const sw = Math.max(1, Math.min(img.width - sx, Math.floor(img.width * swRatio)));
+      const sh = Math.max(1, Math.min(img.height - sy, Math.floor(img.height * shRatio)));
+
+      const w = Math.max(4, Math.round(sw * scale));
+      const h = Math.max(4, Math.round(sh * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+      const gray = new Float32Array(w * h);
+
+      for (let i = 0; i < w * h; i++) {
+        const idx = i * 4;
+        const g = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+        const contrasted = Math.min(255, Math.max(0, (g - 128) * 1.7 + 128));
+        gray[i] = contrasted;
+      }
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          const sharpVal =
+            5 * gray[i] -
+            gray[i - 1] -
+            gray[i + 1] -
+            gray[i - w] -
+            gray[i + w];
+          let finalVal = Math.min(255, Math.max(0, sharpVal));
+          if (typeof threshold === 'number') {
+            finalVal = finalVal < threshold ? 0 : 255;
+          }
+          if (invert) {
+            finalVal = 255 - finalVal;
+          }
+          const p = i * 4;
+          data[p] = finalVal;
+          data[p + 1] = finalVal;
+          data[p + 2] = finalVal;
+          data[p + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+      return canvas.toDataURL('image/png');
+    }
+
+    function extractVallaNumberFromText(text) {
+      const fichaMatch = String(text || '').match(/Ficha\s*n[uú]m\.?\s*[:\-]?\s*(\d{1,6})/i);
+      if (fichaMatch) return fichaMatch[1];
+      const vallaMatch = String(text || '').match(/Valla\s*n?[º°.]?\s*[:\-]?\s*(\d{1,6})/i);
+      if (vallaMatch) return vallaMatch[1];
+      const numMatch = String(text || '').match(/\b(?:n[º°.]?|ref\.?|id|c[oó]d\.?)\s*[:#-]?\s*(\d{2,6})\b/i);
+      if (numMatch) return numMatch[1];
+      return '';
+    }
+
+    function extractCityCandidate(text) {
+      const normalizedBlock = String(text || '').replace(/\r/g, '\n');
+
+      const directMatch = normalizedBlock.match(
+        /(?:Poblaci[oó]n|Pob\.?|Localidad|Municipio)\s*[:\-–|]?\s*([A-Za-zÀ-ÿ'’`´.\-\s]{2,34})/i
+      );
+      if (directMatch && directMatch[1]) {
+        const cleaned = directMatch[1]
+          .split(/\n/)[0]
+          .replace(/\b(Provincia|Latitud|Longitud|Tipo|Soporte|Formato|Orientaci[oó]n|Visibilidad|Girona|Barcelona|Tarragona|Lleida)\b.*$/i, '')
+          .replace(/[^A-Za-zÀ-ÿ'’.\-\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (cleaned.length >= 2) {
+          const matchedMuni = findMunicipalityFallback(cleaned);
+          return matchedMuni ? matchedMuni.label : cleaned;
+        }
+      }
+
+      const knownCities = [
+        { pattern: /\bllavaner[ae]s?\b/i, label: 'Sant Andreu de Llavaneres' },
+        { pattern: /\bberga\b/i, label: 'Berga' },
+        { pattern: /\bolot\b/i, label: 'Olot' },
+        { pattern: /\bllambill[ea]s?\b/i, label: 'Llambilles' },
+        { pattern: /\bsa[l1!i]t\b/i, label: 'Salt' },
+        { pattern: /\bl['’\s]?escala\b/i, label: "L'Escala" },
+        { pattern: /\bju[ií]a\b/i, label: 'Juià' },
+        { pattern: /\bfigueres\b/i, label: 'Figueres' },
+        { pattern: /\bbanyoles\b/i, label: 'Banyoles' },
+        { pattern: /\bpalafrugell\b/i, label: 'Palafrugell' },
+        { pattern: /\bsant\s+feliu\b/i, label: 'Sant Feliu de Guíxols' },
+        { pattern: /\bblanes\b/i, label: 'Blanes' },
+        { pattern: /\blloret\b/i, label: 'Lloret de Mar' },
+        { pattern: /\bvic\b/i, label: 'Vic' },
+        { pattern: /\bsabadell\b/i, label: 'Sabadell' },
+        { pattern: /\bmanresa\b/i, label: 'Manresa' },
+        { pattern: /\bmatar[oó]\b/i, label: 'Mataró' },
+        { pattern: /\bgranollers\b/i, label: 'Granollers' },
+        { pattern: /\bgirona\b/i, label: 'Girona' }
+      ];
+
+      const lines = normalizedBlock
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l && !/^provincia\b/i.test(l));
+
+      for (const line of lines) {
+        for (const item of knownCities) {
+          if (item.pattern.test(line)) {
+            return item.label;
+          }
+        }
+      }
+
+      return '';
+    }
+
+    async function processChronosFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      const box = document.getElementById('ocrProgressBox');
+      const statusTxt = document.getElementById('ocrStatusText');
+      const bar = document.getElementById('ocrProgressBar');
+      const pctTxt = document.getElementById('ocrPercentText');
+      if (box) box.classList.remove('hidden');
+
+      let workers = null;
+      try {
+        workers = await ensureOcrWorkers();
+      } catch (e) {
+        console.warn('OCR no disponible, se añadirá la captura para completar datos:', e);
+      }
+
+      let addedCount = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (statusTxt) statusTxt.textContent = `Leyendo captura ${i + 1} de ${files.length}...`;
+        if (bar) bar.style.width = `${Math.round((i / files.length) * 100)}%`;
+        if (pctTxt) pctTxt.textContent = `${Math.round((i / files.length) * 100)}%`;
+
+        try {
+          const fullDataUrl = await fileToDataUrl(file);
+          const img = await loadImageFromUrl(fullDataUrl);
+          const photoCropUrl = cropCanvasToDataUrl(img, 0.04, 0.22, 0.92, 0.56, 1.4);
+
+          let fullText = '';
+          let headerText = '';
+          let coordsText = '';
+
+          if (workers) {
+            const topInfoCrop = cropSharpenedHighContrastDataUrl(img, 0.02, 0.02, 0.96, 0.48, 2.2);
+            const coordsCrop = cropSharpenedHighContrastDataUrl(img, 0.02, 0.08, 0.96, 0.42, 2.6, 145);
+
+            const [topRes, coordsRes] = await Promise.all([
+              workers.textWorker.recognize(topInfoCrop),
+              workers.numWorker.recognize(coordsCrop)
+            ]);
+
+            headerText = topRes?.data?.text || '';
+            coordsText = coordsRes?.data?.text || '';
+            fullText = `${headerText}\n${coordsText}`;
+
+            // Si en modo oscuro o bajo contraste no salieron coordenadas ni población, reintentar con imagen invertida
+            if (!parseLatLng(fullText) && !extractCityCandidate(fullText)) {
+              const invertedCrop = cropSharpenedHighContrastDataUrl(img, 0.02, 0.02, 0.96, 0.52, 2.4, 130, true);
+              const invRes = await workers.textWorker.recognize(invertedCrop);
+              const invText = invRes?.data?.text || '';
+              fullText = `${fullText}\n${invText}`;
+            }
+          }
+
+          const vallaNumber =
+            extractVallaNumberFromText(headerText) ||
+            extractVallaNumberFromText(coordsText) ||
+            extractVallaNumberFromText(fullText);
+          let city =
+            extractCityCandidate(headerText) ||
+            extractCityCandidate(fullText);
+          let coords =
+            parseLatLng(coordsText) ||
+            parseLatLng(headerText) ||
+            parseLatLng(fullText);
+
+          // Si no se leyeron decimales exactos pero sí la población (Olot, Salt, Llavaneres, Berga, L'Escala...), situar en ese municipio
+          let usedCityFallback = false;
+          if (!coords && city) {
+            const geo = await geocodeCatalunyaCity(city);
+            if (geo) {
+              coords = { lat: geo.lat, lng: geo.lng };
+              city = geo.label || city;
+              usedCityFallback = true;
+            }
+          }
+
+          const isLona = /lona/i.test(fullText);
+          state.stops.push(
+            normalizeStop({
+              vallaNumber,
+              city,
+              newCreatividad: '',
+              lat: coords ? coords.lat : null,
+              lng: coords ? coords.lng : null,
+              missingCoords: !coords || usedCityFallback,
+              workMinutes: isLona ? 50 : 30,
+              supportType: isLona ? 'Lona' : 'Papel',
+              photoUrl: photoCropUrl,
+              thumbUrl: photoCropUrl
+            })
+          );
+          addedCount += 1;
+        } catch (err) {
+          console.error('Error procesando captura:', err);
+          showToast(`No se pudo procesar una captura (${file.name}).`, 'error');
+        }
+      }
+
+      if (bar) bar.style.width = '100%';
+      if (pctTxt) pctTxt.textContent = '100%';
+      if (statusTxt) statusTxt.textContent = 'Lectura completada';
+
+      closeChronosModal();
+      if (box) box.classList.add('hidden');
+      const inp = document.getElementById('chronosFileInput');
+      if (inp) inp.value = '';
+
+      if (addedCount > 0) {
+        showToast(`${addedCount} ficha(s) añadida(s) a la ruta desde C/ Atenas, 10.`, 'success');
+        await calculateRouteAndRender();
+      }
+    }
+
+    function addStopsFromPastedText() {
+      const ta = document.getElementById('pasteFallbackTextarea');
+      const raw = (ta?.value || '').trim();
+      if (!raw) {
+        showToast('Escribe o pega texto con número de valla, población o coordenadas.', 'error');
+        return;
+      }
+      const coords = parseLatLng(raw);
+      const vallaMatch = raw.match(/(?:valla|ficha|n[º°.]?)\s*[:#-]?\s*(\d{1,6})/i) || raw.match(/\b(\d{2,6})\b/);
+      const parts = raw.split(/[·|\n]/).map((p) => p.trim()).filter(Boolean);
+      const cityCandidate = parts.find((p) => !/\d+\.\d+/.test(p) && !/^\d+$/.test(p) && !/valla/i.test(p)) || '';
+      const isLona = /lona/i.test(raw);
+
+      state.stops.push(
+        normalizeStop({
+          vallaNumber: vallaMatch ? vallaMatch[1] : '',
+          city: cityCandidate,
+          lat: coords ? coords.lat : null,
+          lng: coords ? coords.lng : null,
+          missingCoords: !coords,
+          workMinutes: isLona ? 50 : 30,
+          supportType: isLona ? 'Lona' : 'Papel'
+        })
+      );
+
+      if (ta) ta.value = '';
+      closeChronosModal();
+      showToast('Valla añadida desde texto.', 'success');
+      calculateRouteAndRender();
+    }
+
+    // Persistencia de sesión y rutas guardadas
+    function persistActiveSession() {
+      try {
+        const payload = {
+          stops: state.stops,
+          trafficPercent: state.trafficPercent,
+          roundTrip: state.roundTrip,
+          startTime: state.startTime,
+          savedAtUnix: Date.now(),
+          currentLegIndex: state.currentLegIndex
+        };
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadSavedRoutesIndex() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SAVED_ROUTES);
+        const parsed = raw ? JSON.parse(raw) : [];
+        state.savedRoutes = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        state.savedRoutes = [];
+      }
+      renderSavedRoutesList();
+    }
+
+    function saveCurrentRouteToHistory() {
+      if (state.stops.length === 0) {
+        showToast('Añade al menos una valla antes de guardar la ruta.', 'error');
+        return;
+      }
+      const now = Date.now();
+      state.savedAtUnix = now;
+      persistActiveSession();
+
+      const entry = {
+        id: `route-${now}`,
+        savedAtUnix: now,
+        label: `Ruta (${state.stops.length} vallas) · Salida ${state.startTime}`,
+        startTime: state.startTime,
+        trafficPercent: state.trafficPercent,
+        roundTrip: state.roundTrip,
+        stops: JSON.parse(JSON.stringify(state.stops))
+      };
+      state.savedRoutes.unshift(entry);
+      state.savedRoutes = state.savedRoutes.slice(0, 15);
+      try {
+        localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(state.savedRoutes));
+      } catch (e) {}
+      renderSavedRoutesList();
+      showToast('Ruta guardada con sincronización de hora en tiempo real.', 'success');
+    }
+
+    function restoreSavedRoute(routeId) {
+      const found = state.savedRoutes.find((r) => r.id === routeId);
+      if (!found) return;
+      const elapsedMin = found.savedAtUnix ? Math.max(0, Math.round((Date.now() - found.savedAtUnix) / 60000)) : 0;
+      const syncedStart = addMinutesToTimeStr(found.startTime || '08:00', elapsedMin);
+
+      state.stops = Array.isArray(found.stops) ? found.stops.map((s, i) => normalizeStop(s, i)) : [];
+      state.trafficPercent = Number(found.trafficPercent ?? 10);
+      state.roundTrip = Boolean(found.roundTrip ?? true);
+      state.currentLegIndex = 0;
+
+      setStartTimeUI(syncedStart);
+      const tSel = document.getElementById('trafficSelect');
+      const rChk = document.getElementById('roundTripCheckbox');
+      if (tSel) tSel.value = String(state.trafficPercent);
+      if (rChk) rChk.checked = state.roundTrip;
+
+      calculateRouteAndRender();
+      showToast(`Ruta recuperada · Hora sincronizada a ${syncedStart}.`, 'success');
+    }
+
+    function deleteSavedRoute(routeId) {
+      state.savedRoutes = state.savedRoutes.filter((r) => r.id !== routeId);
+      try {
+        localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(state.savedRoutes));
+      } catch (e) {}
+      renderSavedRoutesList();
+    }
+
+    function getCleanStandaloneHtmlSource() {
+      const clone = document.documentElement.cloneNode(true);
+      const modalIdsToHide = ['chronosModal', 'photoLightboxModal', 'codeExportModal'];
+      modalIdsToHide.forEach((id) => {
+        const el = clone.querySelector(`#${id}`);
+        if (el) el.classList.add('hidden');
+      });
+      const ta = clone.querySelector('#githubHtmlCodeTextarea');
+      if (ta) ta.textContent = '';
+      const toastBox = clone.querySelector('#toastContainer');
+      if (toastBox) toastBox.innerHTML = '';
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    function downloadStandaloneHtml() {
+      const htmlContent = getCleanStandaloneHtmlSource();
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rutafijacion.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Archivo rutafijacion.html descargado.', 'success');
+    }
+
+    async function copyHtmlSourceForGitHub() {
+      const htmlContent = getCleanStandaloneHtmlSource();
+      const modal = document.getElementById('codeExportModal');
+      const ta = document.getElementById('githubHtmlCodeTextarea');
+      if (ta) ta.value = htmlContent;
+      if (modal) modal.classList.remove('hidden');
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(htmlContent);
+          showToast('Código HTML copiado al portapapeles listo para GitHub.', 'success');
+          return;
+        }
+      } catch (e) {}
+
+      selectAndCopyCodeTextarea();
+    }
+
+    function selectAndCopyCodeTextarea() {
+      const ta = document.getElementById('githubHtmlCodeTextarea');
+      if (!ta) return;
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      try {
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast('Código HTML copiado al portapapeles.', 'success');
+          return;
+        }
+      } catch (e) {}
+      showToast('Código seleccionado: pulsa Copiar en tu dispositivo.', 'info');
+    }
+
+    function closeCodeExportModal() {
+      const modal = document.getElementById('codeExportModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // Inicialización de eventos y arranque seguro
+    document.addEventListener('DOMContentLoaded', () => {
+      init24hTimeSelectors();
+      setStartTimeUI('08:00');
+      initMap();
+      loadSavedRoutesIndex();
+
+      const addForm = document.getElementById('addStopForm');
+      if (addForm) {
+        addForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const vallaNumber = document.getElementById('vallaNumberInput')?.value.trim() || '';
+          const city = document.getElementById('cityInput')?.value.trim() || '';
+          const newCreatividad = document.getElementById('creatividadInput')?.value.trim() || '';
+          const coordsRaw = document.getElementById('coordsInput')?.value.trim() || '';
+          const supportType = document.getElementById('supportTypeSelect')?.value === 'Lona' ? 'Lona' : 'Papel';
+          const defaultWork = supportType === 'Lona' ? 50 : 30;
+          const workMinutes = parseInt(document.getElementById('workMinutesInput')?.value ?? String(defaultWork), 10);
+          const safeWorkMinutes = Number.isNaN(workMinutes) ? defaultWork : Math.max(0, workMinutes);
+
+          const parsed = parseLatLng(coordsRaw);
+          if (!parsed) {
+            showToast('Introduce coordenadas válidas dentro de Catalunya (ej. 41.962692, 2.794328).', 'error');
+            return;
+          }
+
+          state.stops.push(
+            normalizeStop({
+              vallaNumber,
+              city,
+              newCreatividad,
+              lat: parsed.lat,
+              lng: parsed.lng,
+              missingCoords: false,
+              workMinutes: safeWorkMinutes,
+              supportType
+            })
+          );
+
+          document.getElementById('vallaNumberInput').value = '';
+          document.getElementById('cityInput').value = '';
+          document.getElementById('creatividadInput').value = '';
+          document.getElementById('coordsInput').value = '';
+
+          showToast('Valla añadida a la ruta.', 'success');
+          calculateRouteAndRender();
+        });
+      }
+
+      const trafficSelect = document.getElementById('trafficSelect');
+      if (trafficSelect) {
+        trafficSelect.addEventListener('change', (e) => {
+          state.trafficPercent = Number(e.target.value) || 0;
+          renderAll();
+        });
+      }
+
+      const roundTripCheckbox = document.getElementById('roundTripCheckbox');
+      if (roundTripCheckbox) {
+        roundTripCheckbox.addEventListener('change', (e) => {
+          state.roundTrip = Boolean(e.target.checked);
+          state.currentLegIndex = 0;
+          calculateRouteAndRender();
+        });
+      }
+
+      const autoOpenMapsCheckbox = document.getElementById('autoOpenMapsCheckbox');
+      if (autoOpenMapsCheckbox) {
+        autoOpenMapsCheckbox.addEventListener('change', (e) => {
+          state.gps.autoOpenMaps = Boolean(e.target.checked);
+        });
+      }
+
+      const fileInput = document.getElementById('chronosFileInput');
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            processChronosFiles(e.target.files);
+          }
+        });
+      }
+
+      try {
+        const savedRaw = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+        if (savedRaw) {
+          const parsed = JSON.parse(savedRaw);
+          if (Array.isArray(parsed.stops) && parsed.stops.length > 0) {
+            state.stops = parsed.stops.map((s, i) => normalizeStop(s, i));
+            state.trafficPercent = Number(parsed.trafficPercent ?? 10);
+            state.roundTrip = Boolean(parsed.roundTrip ?? true);
+            state.currentLegIndex = Number(parsed.currentLegIndex ?? 0);
+            if (parsed.startTime) {
+              const elapsedMin = parsed.savedAtUnix ? Math.max(0, Math.round((Date.now() - parsed.savedAtUnix) / 60000)) : 0;
+              setStartTimeUI(addMinutesToTimeStr(parsed.startTime, elapsedMin));
+            }
+            const tSel = document.getElementById('trafficSelect');
+            const rChk = document.getElementById('roundTripCheckbox');
+            if (tSel) tSel.value = String(state.trafficPercent);
+            if (rChk) rChk.checked = state.roundTrip;
+            calculateRouteAndRender();
+            return;
+          }
+        }
+      } catch (e) {}
+
+      renderAll();
+    });
+  </script>
+
+</body></html>
