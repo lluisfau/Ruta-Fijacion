@@ -591,13 +591,21 @@ document.addEventListener('click',function(event){
 
     function openExternalUrlSafely(url) {
       if (!url) return;
-      const a = document.createElement('a');
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'robinCanvasOpenLink', url: url }, '*');
+        }
+      } catch (e) {}
+      const win = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
     }
 
     function openPhotoLightbox(url, title = 'Foto de la ficha', subtitle = '') {
@@ -1354,6 +1362,7 @@ document.addEventListener('click',function(event){
                       href="${mapsHref}"
                       target="_blank"
                       rel="noopener noreferrer"
+                      onclick="event.preventDefault(); openExternalUrlSafely(this.href);"
                       class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
                     >Ir (Maps)</a>
                     <button
@@ -1516,7 +1525,7 @@ document.addEventListener('click',function(event){
               <button type="button" onclick="selectActiveLeg(${i})" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold ${isCurrent ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-700'}">
                 ${isCurrent ? 'Activo' : 'Fijar'}
               </button>
-              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); openExternalUrlSafely(this.href);" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
                 Maps ↗
               </a>
             </div>
@@ -2227,13 +2236,10 @@ document.addEventListener('click',function(event){
           startTime: state.startTime,
           trafficPercent: state.trafficPercent,
           roundTrip: state.roundTrip,
-          stops: JSON.parse(JSON.stringify(state.stops))
+          stops: state.stops.map((s) => ({ ...s, photoUrl: '', thumbUrl: '' }))
         };
         state.savedRoutes.unshift(sharedEntry);
-        state.savedRoutes = state.savedRoutes.slice(0, 20);
-        try {
-          localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(state.savedRoutes));
-        } catch (e) {}
+        persistSavedRoutesToStorage();
         renderSavedRoutesList();
         calculateRouteAndRender();
         showToast(`Ruta compartida "${sharedEntry.label}" cargada.`, 'success');
@@ -2243,7 +2249,7 @@ document.addEventListener('click',function(event){
       }
     }
 
-    // Persistencia de sesión y rutas guardadas
+    // Persistencia de sesión y rutas guardadas estáticas
     function persistActiveSession() {
       try {
         const payload = {
@@ -2258,13 +2264,51 @@ document.addEventListener('click',function(event){
       } catch (e) {}
     }
 
+    function persistSavedRoutesToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(state.savedRoutes));
+      } catch (e) {
+        // Si el almacenamiento está lleno por fotos antiguas, compactar fotos en rutas guardadas sin borrar ninguna ruta
+        try {
+          const compact = state.savedRoutes.map((r) => ({
+            ...r,
+            stops: Array.isArray(r.stops) ? r.stops.map((s) => ({ ...s, photoUrl: '', thumbUrl: '' })) : []
+          }));
+          localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(compact));
+        } catch (err) {}
+      }
+    }
+
     function loadSavedRoutesIndex() {
+      let fromStorage = [];
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.SAVED_ROUTES);
         const parsed = raw ? JSON.parse(raw) : [];
-        state.savedRoutes = Array.isArray(parsed) ? parsed : [];
+        fromStorage = Array.isArray(parsed) ? parsed : [];
       } catch (e) {
-        state.savedRoutes = [];
+        fromStorage = [];
+      }
+
+      let embedded = [];
+      try {
+        const embEl = document.getElementById('embeddedSavedRoutesData');
+        if (embEl && embEl.textContent.trim()) {
+          const parsedEmb = JSON.parse(embEl.textContent.trim());
+          embedded = Array.isArray(parsedEmb) ? parsedEmb : [];
+        }
+      } catch (e) {
+        embedded = [];
+      }
+
+      const mergedMap = new Map();
+      [...fromStorage, ...embedded].forEach((r) => {
+        if (r && r.id && !mergedMap.has(r.id)) {
+          mergedMap.set(r.id, r);
+        }
+      });
+      state.savedRoutes = Array.from(mergedMap.values());
+      if (state.savedRoutes.length > 0) {
+        persistSavedRoutesToStorage();
       }
       renderSavedRoutesList();
     }
@@ -2288,11 +2332,11 @@ document.addEventListener('click',function(event){
               <p class="font-bold text-slate-800 truncate">${escapeHtml(r.label || 'Ruta guardada')}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openShareWhatsAppModal('${escapeHtml(r.id)}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold" title="Enviar por WhatsApp">
-                📲
-              </button>
               <button type="button" onclick="restoreSavedRoute('${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">
                 Cargar
+              </button>
+              <button type="button" onclick="openShareWhatsAppModal('${escapeHtml(r.id)}')" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold" title="Enviar por WhatsApp">
+                📲
               </button>
               <button type="button" onclick="deleteSavedRoute('${escapeHtml(r.id)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold">
                 ✕
@@ -2317,33 +2361,58 @@ document.addEventListener('click',function(event){
       }
     }
 
+    function confirmSaveNamedRoute() {
+      if (state.stops.length === 0) {
+        showToast('Añade al menos una valla antes de guardar.', 'error');
+        return;
+      }
+      const rawName = document.getElementById('customRouteNameInput')?.value.trim();
+      const label = rawName || `Ruta (${state.stops.length} vallas) · Salida ${state.startTime}`;
+      const now = Date.now();
+      state.savedAtUnix = now;
+      persistActiveSession();
+
+      const entry = {
+        id: `route-${now}`,
+        savedAtUnix: now,
+        label,
+        startTime: state.startTime,
+        trafficPercent: state.trafficPercent,
+        roundTrip: state.roundTrip,
+        stops: state.stops.map((s) => ({ ...s, photoUrl: '', thumbUrl: '' }))
+      };
+      state.savedRoutes.unshift(entry);
+      persistSavedRoutesToStorage();
+      renderSavedRoutesList();
+      closeSaveAndShareModal();
+      showToast(`Ruta "${label}" guardada de forma permanente.`, 'success');
+    }
+
     function restoreSavedRoute(routeId) {
       const found = state.savedRoutes.find((r) => r.id === routeId);
       if (!found) return;
-      const elapsedMin = found.savedAtUnix ? Math.max(0, Math.round((Date.now() - found.savedAtUnix) / 60000)) : 0;
-      const syncedStart = addMinutesToTimeStr(found.startTime || '08:00', elapsedMin);
+      const staticStart = normalizeTime24h(found.startTime || '08:00');
 
       state.stops = Array.isArray(found.stops) ? found.stops.map((s, i) => normalizeStop(s, i)) : [];
       state.trafficPercent = Number(found.trafficPercent ?? 10);
       state.roundTrip = Boolean(found.roundTrip ?? true);
       state.currentLegIndex = 0;
 
-      setStartTimeUI(syncedStart);
+      setStartTimeUI(staticStart);
       const tSel = document.getElementById('trafficSelect');
       const rChk = document.getElementById('roundTripCheckbox');
       if (tSel) tSel.value = String(state.trafficPercent);
       if (rChk) rChk.checked = state.roundTrip;
 
       calculateRouteAndRender();
-      showToast(`Ruta recuperada · Hora sincronizada a ${syncedStart}.`, 'success');
+      showToast(`Ruta "${found.label || 'guardada'}" cargada (salida ${staticStart}).`, 'success');
     }
 
     function deleteSavedRoute(routeId) {
       state.savedRoutes = state.savedRoutes.filter((r) => r.id !== routeId);
-      try {
-        localStorage.setItem(STORAGE_KEYS.SAVED_ROUTES, JSON.stringify(state.savedRoutes));
-      } catch (e) {}
+      persistSavedRoutesToStorage();
       renderSavedRoutesList();
+      showToast('Ruta eliminada.', 'info');
     }
 
     function getCleanStandaloneHtmlSource() {
@@ -2368,6 +2437,16 @@ document.addEventListener('click',function(event){
       if (gmapsBox) gmapsBox.innerHTML = '';
       const savedListBox = clone.querySelector('#savedRoutesList');
       if (savedListBox) savedListBox.innerHTML = '';
+
+      let embScript = clone.querySelector('#embeddedSavedRoutesData');
+      if (!embScript) {
+        embScript = clone.ownerDocument.createElement('script');
+        embScript.id = 'embeddedSavedRoutesData';
+        embScript.type = 'application/json';
+        clone.querySelector('body')?.appendChild(embScript);
+      }
+      embScript.textContent = JSON.stringify(state.savedRoutes || []);
+
       return '<!DOCTYPE html>\n' + clone.outerHTML;
     }
 
@@ -2546,4 +2625,4 @@ document.addEventListener('click',function(event){
     });
   </script>
 
-</body></html>
+<script id="embeddedSavedRoutesData" type="application/json">[]</script></body></html>
